@@ -15,8 +15,8 @@ Panel {
   property var hostWidget: null
 
   readonly property color urgent: bar ? bar.urgent : Color.urgent
-  readonly property color dim: Qt.darker(root.barForeground, 1.5)
-  readonly property color dimmer: Qt.darker(root.barForeground, 1.8)
+  readonly property color dim: Color.muted
+  readonly property color dimmer: Color.muted
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   readonly property var rows: root.hostWidget ? root.hostWidget.rows : []
@@ -26,7 +26,7 @@ Panel {
   readonly property int problemCount: {
     var n = 0
     for (var i = 0; i < rows.length; i++)
-      if (rows[i].state === "error" || rows[i].state === "dirty") n++
+      if (rows[i].state === "error") n++
     return n
   }
 
@@ -42,10 +42,9 @@ Panel {
     if (root.checking) return "Checking every installed plugin…"
     if (root.checkError !== "") return root.checkError
     if (rows.length === 0) return "Nothing to check yet"
-    if (root.updateCount === 0 && root.problemCount > 0) return root.problemCount + " need attention"
     if (root.updateCount === 0) return "All " + rows.length + " plugins are up to date"
     return root.updateCount + " update" + (root.updateCount === 1 ? "" : "s")
-      + " available" + (root.problemCount > 0 ? " · " + root.problemCount + " need attention" : "")
+      + " available" + (root.problemCount > 0 ? " · " + root.problemCount + " not checkable" : "")
   }
 
   function open() {
@@ -117,7 +116,7 @@ Panel {
 
             Text {
               text: "Plugin updates"
-              color: root.barForeground
+              color: Color.foreground
               font.family: root.fontFamily
               font.pixelSize: Style.font.title
               font.bold: true
@@ -126,7 +125,7 @@ Panel {
             Text {
               width: parent.width
               text: root.statusText
-              color: root.updateCount > 0 ? root.barForeground : root.dim
+              color: root.updateCount > 0 ? Color.foreground : root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
@@ -140,7 +139,7 @@ Panel {
             iconText: "\uf021"
             iconSpinning: root.checking
             enabled: !root.checking
-            foreground: root.barForeground
+            foreground: Color.foreground
             accent: Color.accent
             fontFamily: root.fontFamily
             tooltipText: "Re-check every plugin (r)"
@@ -148,7 +147,7 @@ Panel {
           }
         }
 
-        PanelSeparator { foreground: root.barForeground }
+        PanelSeparator { foreground: Color.foreground }
 
         // -------------------------------------------------------------- list
         ListView {
@@ -170,7 +169,7 @@ Panel {
 
             width: list.width
             implicitHeight: root.rowHeight
-            foreground: root.barForeground
+            foreground: Color.foreground
             accent: Color.accent
             hasCursor: root.cursorActive && root.selectedIndex === rowItem.index
 
@@ -199,7 +198,7 @@ Panel {
                 visible: rowItem.modelData.state === "update"
                 iconText: "\uf019"
                 tooltipText: "Update " + rowItem.modelData.id
-                foreground: root.barForeground
+                foreground: Color.foreground
                 fontFamily: root.fontFamily
                 onHovered: function (isHovered) {
                   if (isHovered) { root.cursorActive = true; root.selectedIndex = rowItem.index }
@@ -213,10 +212,8 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !rowAction.visible
                 text: rowItem.modelData.state === "current" ? "\uf00c"
-                  : (rowItem.modelData.state === "error" || rowItem.modelData.state === "dirty"
-                     ? "\uf071" : "\uf1b2")
-                color: (rowItem.modelData.state === "error" || rowItem.modelData.state === "dirty")
-                  ? root.urgent : root.dimmer
+                  : (rowItem.modelData.state === "error" ? "\uf071" : "\uf1b2")
+                color: rowItem.modelData.state === "error" ? root.urgent : root.dimmer
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption
               }
@@ -234,7 +231,7 @@ Panel {
 
                   Text {
                     text: rowItem.modelData.id
-                    color: rowItem.modelData.state === "current" ? root.dim : root.barForeground
+                    color: rowItem.modelData.state === "current" ? root.dim : Color.foreground
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
                     font.bold: rowItem.modelData.state === "update"
@@ -255,8 +252,7 @@ Panel {
                 Text {
                   width: parent.width
                   text: rowItem.modelData.detail
-                  color: (rowItem.modelData.state === "error" || rowItem.modelData.state === "dirty")
-                    ? root.urgent : root.dim
+                  color: rowItem.modelData.state === "error" ? root.urgent : root.dim
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
                   elide: Text.ElideRight
@@ -277,7 +273,7 @@ Panel {
             visible: root.updateCount > 1
             text: "Update all " + root.updateCount + " in a terminal"
             iconText: "\uf0ed"
-            foreground: root.barForeground
+            foreground: Color.foreground
             accent: Color.accent
             fontFamily: root.fontFamily
             tooltipText: "One terminal per plugin, each installing its reviewed revision"
@@ -288,8 +284,7 @@ Panel {
             width: parent.width
             text: "Update buttons install the revision the marketplace has reviewed "
               + "for that plugin — the commit shown on the row — and the terminal "
-              + "verifies both HEAD and the folder itself match it before reloading the shell. "
-              + "A plugin folder with local changes is refused: nothing is overwritten or deleted. "
+              + "verifies HEAD needs to match it before reloading the shell. "
               + "Plugins with no reviewed revision are left alone. Nothing runs "
               + "until you press Enter, and the window stays open so you can read the result."
             color: root.dimmer
